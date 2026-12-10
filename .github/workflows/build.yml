@@ -1,0 +1,37 @@
+name: APK derle
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Zip var mi
+        id: chk
+        run: if [ -f Saatim-proje.zip ]; then echo "ok=1" >> $GITHUB_OUTPUT; else echo "Saatim-proje.zip henuz yok"; fi
+      - uses: actions/setup-java@v4
+        if: steps.chk.outputs.ok == '1'
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        if: steps.chk.outputs.ok == '1'
+        with:
+          gradle-version: '8.9'
+      - name: Derle
+        if: steps.chk.outputs.ok == '1'
+        run: |
+          unzip -o Saatim-proje.zip -d proje
+          cd proje
+          base64 -d app/debug.keystore.b64 > app/debug.keystore
+          gradle assembleDebug --no-daemon --stacktrace
+          cp app/build/outputs/apk/debug/app-debug.apk ../Saatim.apk
+      - uses: softprops/action-gh-release@v2
+        if: steps.chk.outputs.ok == '1'
+        with:
+          tag_name: v1.${{ github.run_number }}
+          name: Saatim v1.${{ github.run_number }}
+          files: Saatim.apk
